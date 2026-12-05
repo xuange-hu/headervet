@@ -53,6 +53,24 @@ def test_csp_family():
     assert {"HDV005", "HDV006", "HDV007", "HDV008", "HDV105"} <= ids
 
 
+def test_csp_names_and_keywords_are_ascii_case_insensitive():
+    block, _ = _dump(
+        "HTTP/1.1 200 OK\n"
+        "Content-Security-Policy: Default-Src 'SELF'; Script-Src 'UNSAFE-INLINE' HTTPS:\n"
+    )
+    ids = {f.rule.id for f in check_block(block, "d")}
+    assert {"HDV005", "HDV008"} <= ids
+    assert "HDV007" not in ids
+
+
+def test_csp_keyword_substrings_are_not_flags():
+    block, _ = _dump(
+        "HTTP/1.1 200 OK\n"
+        "Content-Security-Policy: default-src https://unsafe-inline.example\n"
+    )
+    assert "HDV005" not in {f.rule.id for f in check_block(block, "d")}
+
+
 def test_csp_wildcard_subdomain_also_flagged():
     block, _ = _dump("HTTP/1.1 200 OK\nContent-Security-Policy: script-src *.cdn.example 'self'\n")
     assert "HDV008" in {f.rule.id for f in check_block(block, "d")}

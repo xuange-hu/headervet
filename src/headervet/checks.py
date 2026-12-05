@@ -89,12 +89,13 @@ def check_block(block: HeaderBlock, path: str) -> list[Finding]:
         dirs = csp_directives(csp.value)
         scriptish = dirs.get("script-src", dirs.get("default-src", ""))
         inline_src = dirs.get("script-src", dirs.get("default-src", ""))
-        if "unsafe-inline" in inline_src:
+        inline_tokens = {token.lower() for token in inline_src.split()}
+        if "'unsafe-inline'" in inline_tokens:
             src_name = "script-src" if "script-src" in dirs else "default-src"
             out.append(
                 _f(block, path, "HDV005", csp.line, csp.snippet, f"unsafe-inline in {src_name}")
             )
-        if "unsafe-eval" in scriptish:
+        if "'unsafe-eval'" in {token.lower() for token in scriptish.split()}:
             src_name = "script-src" if "script-src" in dirs else "default-src"
             out.append(
                 _f(block, path, "HDV006", csp.line, csp.snippet, f"unsafe-eval in {src_name}")
@@ -102,7 +103,7 @@ def check_block(block: HeaderBlock, path: str) -> list[Finding]:
         if "default-src" not in dirs:
             out.append(_f(block, path, "HDV007", csp.line, csp.snippet, "policy has no default-src"))
         for tok in scriptish.split():
-            if tok in ("*", "http:", "data:") or tok.startswith("*."):
+            if tok.lower() in ("*", "http:", "https:", "data:") or tok.startswith("*."):
                 out.append(
                     _f(
                         block, path, "HDV008", csp.line, csp.snippet,

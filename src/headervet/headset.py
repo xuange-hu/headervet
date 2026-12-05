@@ -103,7 +103,7 @@ class HeaderSite:
 # -- CSP parsing --------------------------------------------------------------
 
 _TOKEN_SPLIT = re.compile(r";")
-_DIRECTIVE_RE = re.compile(r"^\s*([a-z-]+)\s*(.*)$")
+_DIRECTIVE_RE = re.compile(r"^\s*([a-z-]+)\s*(.*)$", re.IGNORECASE)
 
 
 def csp_directives(policy: str) -> dict[str, str]:
@@ -112,7 +112,7 @@ def csp_directives(policy: str) -> dict[str, str]:
     for chunk in _TOKEN_SPLIT.split(policy):
         m = _DIRECTIVE_RE.match(chunk)
         if m:
-            out[m.group(1)] = m.group(2).strip()
+            out[m.group(1).lower()] = m.group(2).strip()
     return out
 
 
