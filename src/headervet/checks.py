@@ -38,7 +38,25 @@ def _first_cookie_header(block: HeaderBlock) -> tuple[str, object] | None:
 
 
 def _cookie_flag(cookie: str, flag: str) -> bool:
-    return re.search(rf"(?i)(?:^|;\s*){flag}\b", cookie) is not None
+    """True when *flag* is present as a cookie attribute.
+
+    Attributes may be valueless (`Secure`, `HttpOnly`) or carry a value
+    (`SameSite=Lax`), so each `;`-separated segment's *name* is compared --
+    but the first segment is the cookie itself (`name=value`) and must be
+    skipped. The old regex matched the prefix, so a cookie literally named
+    `HttpOnly` (`Set-Cookie: HttpOnly=1`) looked like it carried the flag.
+    """
+    segments = cookie.split(";")
+    for index, segment in enumerate(segments):
+        token = segment.strip()
+        if not token:
+            continue
+        if index == 0 and "=" in token:
+            continue  # the cookie's own name=value, not an attribute
+        name = token.split("=", 1)[0].strip().lower()
+        if name == flag.lower():
+            return True
+    return False
 
 
 def _is_tls(block: HeaderBlock) -> bool:
@@ -90,7 +108,15 @@ def check_block(block: HeaderBlock, path: str) -> list[Finding]:
         scriptish = dirs.get("script-src", dirs.get("default-src", ""))
         inline_src = dirs.get("script-src", dirs.get("default-src", ""))
         inline_tokens = {token.lower() for token in inline_src.split()}
-        if "'unsafe-inline'" in inline_tokens:
+        # When a nonce or a hash is present, browsers ignore 'unsafe-inline'
+        # (CSP3 §6.7.3.2): the policy is not actually weakened by it. Firing
+        # anyway is an exploitability false positive that pushes people to
+        # remove a harmless token.
+        has_nonce_or_hash = any(
+            tok.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+            for tok in inline_tokens
+        )
+        if "'unsafe-inline'" in inline_tokens and not has_nonce_or_hash:
             src_name = "script-src" if "script-src" in dirs else "default-src"
             out.append(
                 _f(block, path, "HDV005", csp.line, csp.snippet, f"unsafe-inline in {src_name}")

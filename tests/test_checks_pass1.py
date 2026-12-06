@@ -184,3 +184,28 @@ def test_present_privacy_policies_clear_their_rules():
     )
     ids = {f.rule.id for f in check_block(block, "d")}
     assert "HDV013" not in ids and "HDV015" not in ids
+
+
+def test_cookie_named_httponly_is_not_a_flag():
+    """`Set-Cookie: HttpOnly=1` is a cookie NAMED HttpOnly with no flags; the
+    old prefix regex read it as carrying the HttpOnly attribute."""
+    from headervet.checks import _cookie_flag
+    assert _cookie_flag("HttpOnly=1; Path=/", "HttpOnly") is False
+    assert _cookie_flag("sid=1; HttpOnly", "HttpOnly") is True
+    # SameSite legitimately carries a value and must still be detected.
+    assert _cookie_flag("sid=1; SameSite=Lax", "samesite") is True
+
+
+def test_unsafe_inline_ignored_when_a_nonce_is_present():
+    """CSP3: a nonce/hash makes browsers ignore 'unsafe-inline', so the policy
+    is not weakened and HDV005 should not fire."""
+    nonce = (
+        "HTTP/1.1 200 OK\n"
+        "Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
+        "Content-Security-Policy: default-src 'self'; script-src 'nonce-abc123' 'unsafe-inline'\n"
+        "X-Content-Type-Options: nosniff\n"
+        "Referrer-Policy: no-referrer\n"
+        "Cache-Control: no-store\n"
+    )
+    block, _ = _dump(nonce)
+    assert "HDV005" not in {f.rule.id for f in check_block(block, "d")}
