@@ -103,7 +103,10 @@ def check_block(block: HeaderBlock, path: str) -> list[Finding]:
     csp = csp_vals[0] if csp_vals else None
     if csp is None and not report_only:
         out.append(_f(block, path, "HDV004", block.line, "", "no Content-Security-Policy header"))
-    if csp is not None:
+    # Multiple Content-Security-Policy headers all take effect (the browser
+    # enforces the intersection). Analysing only the first let a weak policy
+    # in a later header hide behind a strict first one.
+    for csp in csp_vals:
         dirs = csp_directives(csp.value)
         scriptish = dirs.get("script-src", dirs.get("default-src", ""))
         inline_src = dirs.get("script-src", dirs.get("default-src", ""))

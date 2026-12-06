@@ -209,3 +209,17 @@ def test_unsafe_inline_ignored_when_a_nonce_is_present():
     )
     block, _ = _dump(nonce)
     assert "HDV005" not in {f.rule.id for f in check_block(block, "d")}
+
+
+def test_second_csp_header_is_also_checked():
+    """Multiple CSP headers all apply (intersection); a weak policy in the
+    second header must not hide behind a strict first one."""
+    text = (
+        "HTTP/1.1 200 OK\n"
+        "Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
+        "Content-Security-Policy: default-src 'self'; object-src 'none'\n"
+        "Content-Security-Policy: script-src 'unsafe-inline'\n"
+        "X-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer\nCache-Control: no-store\n"
+    )
+    block, _ = _dump(text)
+    assert "HDV005" in {f.rule.id for f in check_block(block, "d")}
