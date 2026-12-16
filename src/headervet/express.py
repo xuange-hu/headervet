@@ -11,7 +11,14 @@ __all__ = ["parse_express"]
 _SET_HEADER = re.compile(
     r"""res\.setHeader\s*\(\s*
         (?P<q>["'`])(?P<name>[^"'`]+)(?P=q)\s*,\s*
-        (?P<q2>["'`])(?P<val>.*?)(?P=q2)\s*\)\s*;""",
+        (?P<q2>["'`])(?P<val>.*?)(?P=q2)\s*\)""",
+    re.VERBOSE,
+)
+# res.set(name, value) - the documented single-pair form of the same API.
+_SET_PAIR = re.compile(
+    r"""res\.set\s*\(\s*
+        (?P<q>["'`])(?P<name>[^"'`]+)(?P=q)\s*,\s*
+        (?P<q2>["'`])(?P<val>.*?)(?P=q2)\s*\)""",
     re.VERBOSE,
 )
 _SET_OBJ = re.compile(r"\.set\s*\(\s*\{")
@@ -32,6 +39,8 @@ def parse_express(text: str, path: str) -> HeaderSite:
 
     for lineno, raw in enumerate(text.splitlines(), start=1):
         for m in _SET_HEADER.finditer(raw):
+            block.add(m.group("name"), HeaderVal(m.group("val"), lineno, raw.strip()))
+        for m in _SET_PAIR.finditer(raw):
             block.add(m.group("name"), HeaderVal(m.group("val"), lineno, raw.strip()))
         for m in _COOKIE.finditer(raw):
             block.cookies.append((m.group("pair"), HeaderVal(m.group("pair"), lineno, raw.strip())))

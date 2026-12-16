@@ -135,6 +135,10 @@ def _run_demo(args: argparse.Namespace) -> int:
 def _run_live(args: argparse.Namespace) -> int:
     from .model import ScanResult
 
+    if len(args.urls) > 1 and args.output:
+        print("headervet: --output supports one URL; audit one URL per run or omit --output", file=sys.stderr)
+        return 0
+
     exit_code = 0
     for url in args.urls:
         site, err = fetch(url, timeout=args.timeout, insecure=args.insecure)
@@ -172,6 +176,9 @@ def main(argv: list[str] | None = None) -> int:
         return _run_live(args)
 
     targets = args.paths or ["."]
+    if len(targets) > 1 and args.output:
+        print("headervet: --output supports one target; scan one target per run or omit --output", file=sys.stderr)
+        return 2
     exit_code = 0
     for target in targets:
         path = Path(target)
