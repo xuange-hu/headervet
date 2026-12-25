@@ -146,7 +146,7 @@ Full list with why/fix: `headervet rules --json` or `headervet explain HDV201`.
 
 ## Status
 
-v0.1.0 — 36 rules, 134 tests, ruff clean, CI on 3.10–3.13.
+v0.1.0 — 36 rules, 139 tests, ruff clean, CI on 3.10–3.13.
 Roadmap: HAR input, `more_set_headers` (OpenResty), Traefik labels,
 CSP hash computation, per-route frame-ancestors coverage.
 
