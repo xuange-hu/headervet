@@ -22,7 +22,10 @@ def fetch(url: str, *, timeout: float = 10.0, insecure: bool = False) -> tuple[H
     if p.scheme not in ("http", "https"):
         return HeaderSite(path=url), f"unsupported scheme: {p.scheme!r}"
     host = p.hostname or ""
-    port = p.port or (443 if p.scheme == "https" else 80)
+    try:
+        port = p.port or (443 if p.scheme == "https" else 80)
+    except ValueError:
+        return HeaderSite(path=url), f"invalid port in URL: {url!r}"
     path = p.path or "/"
     if p.query:
         path += "?" + p.query
@@ -52,8 +55,8 @@ def fetch(url: str, *, timeout: float = 10.0, insecure: bool = False) -> tuple[H
         site.blocks.append(block)
         conn.close()
         return site, None
-    except OSError as exc:
-        return HeaderSite(path=url), str(exc)
+    except (OSError, http.client.HTTPException) as exc:
+        return HeaderSite(path=url), str(exc) or exc.__class__.__name__
 
 
 class _Val:

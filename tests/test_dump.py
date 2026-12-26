@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from headervet.engine import parse_any
 from headervet.headset import looks_like_dump, parse_dump
 
@@ -63,3 +65,12 @@ def test_looks_like_dump_by_name_and_content(tmp_path):
 def test_engine_routes_a_curl_dump():
     site = parse_any("HTTP/1.1 200 OK\nX-Content-Type-Options: nosniff\n", "curl-out.txt")
     assert site.blocks[0].has("x-content-type-options")
+
+
+def test_an_express_file_named_headers_is_not_a_dump():
+    # "headers" as a prefix only means a dump when the suffix is .txt; an
+    # Express module called headers.js must still reach the JS reader.
+    js = "res.setHeader('X-Frame-Options', 'DENY');\n"
+    assert not looks_like_dump(Path("headers.js"), js)
+    site = parse_any(js, "headers.js")
+    assert site.blocks and site.blocks[0].origin == "express"

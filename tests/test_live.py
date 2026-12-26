@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -76,3 +77,28 @@ def test_fetch_connection_refused_returns_error():
 def test_fetch_rejects_unknown_scheme():
     _, err = fetch("ftp://example.com")
     assert err and "unsupported scheme" in err
+
+
+def test_fetch_non_http_answer_returns_error():
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def serve():
+        conn, _ = srv.accept()
+        conn.recv(1024)
+        conn.sendall(b"NOT HTTP AT ALL\r\n\r\n")
+        conn.close()
+        srv.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    site, err = fetch(f"http://127.0.0.1:{port}/", timeout=2)
+    assert err is not None
+    assert site.blocks == []
+
+
+def test_fetch_invalid_port_returns_error():
+    site, err = fetch("http://127.0.0.1:notaport/", timeout=2)
+    assert err is not None
+    assert site.blocks == []

@@ -137,7 +137,7 @@ def _run_live(args: argparse.Namespace) -> int:
 
     if len(args.urls) > 1 and args.output:
         print("headervet: --output supports one URL; audit one URL per run or omit --output", file=sys.stderr)
-        return 0
+        return 2
 
     exit_code = 0
     for url in args.urls:
@@ -159,7 +159,7 @@ def _run_live(args: argparse.Namespace) -> int:
         ]
         result = ScanResult(root=site.path, findings=findings, files=[site.path])
         _emit(_render(result, args.format, args.no_color), args.output)
-        if result.gate(args.fail_on):
+        if result.gate(args.fail_on) and exit_code == 0:
             exit_code = 1
     return exit_code
 

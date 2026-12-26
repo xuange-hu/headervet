@@ -195,6 +195,6 @@ def looks_like_dump(path: Path, text: str) -> bool:
     name = path.name.lower()
     if name.endswith((".headers", ".har")):
         return name.endswith(".headers")  # HAR is JSON, out of scope for now
-    if name in ("headers.txt",) or name.startswith("headers"):
+    if name.startswith("headers") and name.endswith(".txt"):
         return True
     return _STATUS_RE.match(text.lstrip()) is not None
