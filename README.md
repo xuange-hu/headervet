@@ -5,9 +5,8 @@
 ![dependencies-0](https://img.shields.io/badge/dependencies-0-blue)
 ![license-MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
-**HTTP security header audit with the line numbers that prove each finding.**
-Reads nginx, Apache, Caddy and Express configs *and* raw response dumps *and*
-live URLs — 36 rules, zero dependencies, SARIF for CI, MCP server.
+**30-second pitch (copy-paste)**
+HTTP security header audit with the line numbers that prove each finding. Reads nginx, Apache, Caddy and Express configs and raw response dumps and live URLs — 36 rules, zero dependencies, SARIF for CI, MCP server.
 
 中文文档：[README_CN.md](README_CN.md)
 
